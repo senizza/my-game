@@ -3,207 +3,247 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Public SHA Game</title>
+    <title>အွန်လိုင်း Tic-Tac-Toe</title>
     <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
     <style>
-        * { box-sizing: border-box; user-select: none; }
+        * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
         body {
-            margin: 0;
-            min-height: 100vh;
             background: linear-gradient(145deg, #0b1a2e, #1a2f44);
             display: flex;
             justify-content: center;
             align-items: center;
             font-family: 'Segoe UI', system-ui, sans-serif;
-            padding: 16px;
+            padding: 8px;
         }
         .game-container {
             background: #1e3a5a;
-            border-radius: 48px 48px 32px 32px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 2px 0 #4d7ca8;
-            padding: 24px 20px 32px;
-            max-width: 520px;
+            border-radius: 32px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.6), inset 0 2px 0 #4d7ca8;
+            padding: 14px 12px 16px;
+            max-width: 420px;
             width: 100%;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            height: 98vh;
         }
         h1 {
             text-align: center;
             color: #b3d9ff;
             font-weight: 500;
-            letter-spacing: 1px;
-            font-size: 1.8rem;
-            margin: 0 0 8px 0;
+            font-size: 1.3rem;
+            margin: 0 0 4px 0;
             text-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            flex-shrink: 0;
         }
         .status-bar {
             background: #0b1f30;
-            padding: 12px 16px;
-            border-radius: 60px;
-            margin: 12px 0 20px;
+            padding: 6px 12px;
+            border-radius: 40px;
+            margin: 4px 0 8px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
             color: #cde1f5;
             font-weight: 500;
             box-shadow: inset 0 4px 6px rgba(0,0,0,0.4);
-            flex-wrap: wrap;
-            gap: 8px;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            min-height: 32px;
         }
         .badge {
             background: #2c577a;
-            padding: 4px 16px;
+            padding: 2px 12px;
             border-radius: 40px;
-            font-size: 0.9rem;
+            font-size: 0.75rem;
         }
+        .scoreboard {
+            background: #0b1f30;
+            border-radius: 16px;
+            padding: 6px 10px;
+            margin: 4px 0 8px 0;
+            display: flex;
+            justify-content: space-around;
+            color: #cde1f5;
+            font-size: 0.7rem;
+            flex-shrink: 0;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .score-item { text-align: center; }
+        .score-name { font-weight: bold; color: #b3d9ff; }
+        .score-stats { font-size: 0.7rem; color: #8bb9e0; }
         .board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
+            gap: 8px;
             aspect-ratio: 1/1;
             background: #143141;
-            padding: 12px;
-            border-radius: 40px;
+            padding: 8px;
+            border-radius: 28px;
             box-shadow: inset 0 8px 12px rgba(0,0,0,0.5);
-            margin-bottom: 24px;
+            flex-shrink: 0;
+            width: 100%;
+            max-width: 380px;
+            margin: 0 auto;
         }
         .cell {
             background: #1f4462;
-            border-radius: 24px;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 4.2rem;
+            font-size: 2.8rem;
             font-weight: 700;
             color: #f0f9ff;
-            text-shadow: 0 6px 0 #0b1e2e;
-            box-shadow: 0 8px 0 #0b1a2a, inset 0 -4px 0 #35658a;
-            transition: 0.08s linear;
+            text-shadow: 0 4px 0 #0b1e2e;
+            box-shadow: 0 6px 0 #0b1a2a, inset 0 -4px 0 #35658a;
+            transition: 0.06s linear;
             cursor: pointer;
             aspect-ratio: 1/1;
         }
-        .cell:active { transform: scale(0.94); box-shadow: 0 4px 0 #0b1a2a; }
+        .cell:active { transform: scale(0.94); box-shadow: 0 3px 0 #0b1a2a; }
         .cell.taken { cursor: default; opacity: 0.9; transform: scale(0.98); }
-        .cell.win-highlight { background: #4b9b6b; box-shadow: 0 0 20px #68d694; }
+        .cell.win-highlight { background: #4b9b6b; box-shadow: 0 0 16px #68d694; }
         .controls {
             display: flex;
-            flex-wrap: wrap;
             justify-content: center;
-            gap: 14px;
-            margin-top: 16px;
+            gap: 10px;
+            margin: 8px 0 4px 0;
+            flex-shrink: 0;
         }
         button {
             background: #31668f;
             border: none;
-            padding: 14px 30px;
-            border-radius: 60px;
+            padding: 8px 20px;
+            border-radius: 40px;
             font-weight: 600;
-            font-size: 1.1rem;
+            font-size: 0.9rem;
             color: white;
-            box-shadow: 0 10px 0 #12324a, 0 4px 12px rgba(0,0,0,0.3);
-            transition: 0.08s linear;
-            flex: 1 1 auto;
-            min-width: 120px;
+            box-shadow: 0 6px 0 #12324a, 0 4px 12px rgba(0,0,0,0.3);
+            transition: 0.06s linear;
+            flex: 1;
+            max-width: 160px;
             border: 1px solid #5599c9;
         }
-        button:active { transform: translateY(6px); box-shadow: 0 4px 0 #12324a; }
-        button:disabled { opacity: 0.5; transform: translateY(4px); box-shadow: 0 6px 0 #12324a; pointer-events: none; }
-        .reset-btn { background: #7f4f6b; border-color: #b57a9a; box-shadow: 0 10px 0 #4f3143; }
+        button:active { transform: translateY(4px); box-shadow: 0 2px 0 #12324a; }
+        button:disabled { opacity: 0.5; transform: translateY(4px); box-shadow: 0 2px 0 #12324a; pointer-events: none; }
+        .reset-btn { background: #7f4f6b; border-color: #b57a9a; box-shadow: 0 6px 0 #4f3143; }
         .info-text {
             text-align: center;
             color: #abc9e3;
-            margin-top: 18px;
+            margin: 4px 0 0 0;
             background: #0b2335;
-            padding: 8px 16px;
-            border-radius: 40px;
-            display: inline-block;
-            width: auto;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            flex-shrink: 0;
         }
         .flex-center { display: flex; justify-content: center; }
-        .room-input {
+        .room-input, .name-input {
             display: flex;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 6px;
+            margin-bottom: 6px;
             flex-wrap: wrap;
             justify-content: center;
         }
         .room-input input, .name-input input {
-            padding: 12px 18px;
-            border-radius: 40px;
+            padding: 8px 14px;
+            border-radius: 30px;
             border: none;
             background: #0b1f30;
             color: white;
-            font-size: 1rem;
+            font-size: 0.9rem;
             flex: 1;
-            min-width: 140px;
+            min-width: 100px;
             outline: 2px solid #31668f;
         }
         .room-input button, .name-input button {
             flex: 0 1 auto;
-            min-width: 80px;
-            padding: 12px 20px;
+            min-width: 70px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
         }
-        .waiting-msg { color: #ffd966; font-weight: bold; text-align: center; margin: 10px 0; }
-        .scoreboard {
-            background: #0b1f30;
-            border-radius: 20px;
-            padding: 12px 16px;
-            margin: 12px 0;
+        #roomUI {
             display: flex;
-            justify-content: space-around;
-            color: #cde1f5;
-            font-size: 0.9rem;
-            flex-wrap: wrap;
-            gap: 10px;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            gap: 8px;
         }
-        .score-item { text-align: center; }
-        .score-name { font-weight: bold; color: #b3d9ff; }
-        .score-stats { font-size: 0.85rem; color: #8bb9e0; }
-        .leader { color: #ffd966; font-weight: bold; }
-        .name-input { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+        #gameUI {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            gap: 2px;
+        }
+        #gameUI.active {
+            display: flex;
+        }
+        /* အောက်ခြေနေရာလွတ်အတွက် */
+        .spacer {
+            flex: 1;
+            min-height: 4px;
+        }
+        @media (max-width: 380px) {
+            .cell { font-size: 2.2rem; }
+            h1 { font-size: 1.1rem; }
+            .status-bar { font-size: 0.7rem; padding: 4px 10px; }
+            .scoreboard { font-size: 0.6rem; padding: 4px 8px; }
+            button { font-size: 0.75rem; padding: 6px 14px; }
+        }
     </style>
 </head>
 <body>
 <div class="game-container" id="app">
-    <h1>🎮SHA Game</h1>
+    <h1>🎮 Tic-Tac-Toe</h1>
     
     <!-- Room ဝင်ရန် UI -->
     <div id="roomUI">
         <div class="name-input">
-            <input type="text" id="playerNameInput" placeholder="သင့်အမည်" value="">
+            <input type="text" id="playerNameInput" placeholder="အမည်သတ်မှတ်ပါ" value="">
         </div>
         <div class="room-input">
-            <input type="text" id="roomIdInput" placeholder="Room ID" value="">
+            <input type="text" id="roomIdInput" placeholder="Room ID သတ်မှတ်ပါ" value="">
             <button id="joinBtn">ဝင်မယ်</button>
         </div>
         <div class="flex-center">
-            <div class="info-text" id="connectionInfo">🔗 အမည်နဲ့ Room ID ထည့်ပြီး ဝင်ပါ</div>
+            <div class="info-text" id="connectionInfo">🔗 အမည်နဲ့ Room ID ထည့်ပါ</div>
         </div>
     </div>
 
     <!-- ဂိမ်း UI -->
-    <div id="gameUI" style="display: none;">
+    <div id="gameUI">
         <div class="status-bar">
             <span id="gameStatusDisplay">⏳ စောင့်ဆိုင်နေသည်</span>
             <span class="badge" id="turnBadge">🎮</span>
         </div>
         
-        <!-- ရမှတ်ပြဇယား -->
         <div class="scoreboard" id="scoreboard">
             <div class="score-item" id="playerXScore">X: 0W 0L 0D</div>
             <div class="score-item" id="playerOScore">O: 0W 0L 0D</div>
         </div>
         
         <div class="board" id="board"></div>
+        
         <div class="controls">
             <button class="reset-btn" id="resetGameBtn">⟳ ပြန်စရန်</button>
         </div>
+        
         <div class="flex-center">
             <div class="info-text" id="gameInfo">ကစားသူ ၂ ယောက် စောင့်ဆိုင်နေသည်</div>
         </div>
+        <div class="spacer"></div>
     </div>
 </div>
 
 <script>
-    const socket = io('https://my-game-jzam.onrender.com'); // သင့် Render URL ထည့်ပါ
+    // ---- သင့် Render URL ကို ဒီမှာ ထည့်ပါ ----
+    const socket = io('https://my-game-jzam.onrender.com');
 
     // Game State
     let board = Array(9).fill(null);
@@ -229,7 +269,6 @@
     const resetBtn = document.getElementById('resetGameBtn');
     const gameInfo = document.getElementById('gameInfo');
     const connectionInfo = document.getElementById('connectionInfo');
-    const scoreboardEl = document.getElementById('scoreboard');
     const playerXScore = document.getElementById('playerXScore');
     const playerOScore = document.getElementById('playerOScore');
 
@@ -280,7 +319,7 @@
                 turnBadge.textContent = '⚖️';
             } else if (winner) {
                 const winnerName = players.find(p => p.role === winner)?.name || winner;
-                gameStatusDisplay.textContent = `🏆 ${winnerName} အနိုင်ရသည်!`;
+                gameStatusDisplay.textContent = `🏆 ${winnerName} နိုင်`;
                 turnBadge.textContent = `👑 ${winner}`;
             } else {
                 gameStatusDisplay.textContent = '⏸️ ရပ်နားထား';
@@ -288,9 +327,8 @@
             }
             return;
         }
-        const turnText = currentPlayer === myRole ? 'သင့်အလှည့်' : 'ပြိုင်ဘက်အလှည့်';
         const currentPlayerName = players.find(p => p.role === currentPlayer)?.name || currentPlayer;
-        gameStatusDisplay.textContent = `🎯 ${currentPlayerName} ၏အလှည့်`;
+        gameStatusDisplay.textContent = `🎯 ${currentPlayerName} အလှည့်`;
         turnBadge.textContent = `🎮 ${currentPlayer}`;
         isMyTurn = (currentPlayer === myRole && gameActive);
     }
@@ -328,12 +366,12 @@
 
     // ---------- Socket Events ----------
     socket.on('connect', () => {
-        connectionInfo.textContent = '✅ ဆာဗာအလုပ်လုပ်သည်';
+        connectionInfo.textContent = '✅ ဆာဗာချိတ်ဆက်သည်';
         joinBtn.disabled = false;
     });
 
     socket.on('disconnect', () => {
-        connectionInfo.textContent = '❌ ဆာဗာနှင့် အဆက်ပြတ်နေသည်';
+        connectionInfo.textContent = '❌ အဆက်ပြတ်နေသည်';
         joinBtn.disabled = true;
     });
 
@@ -341,22 +379,23 @@
         const room = roomIdInput.value.trim();
         const name = playerNameInput.value.trim();
         if (!room || !name) {
-            connectionInfo.textContent = '⚠️ Room ID နဲ့ အမည် နှစ်ခုလုံးထည့်ပါ';
+            connectionInfo.textContent = '⚠️ Room ID နဲ့ အမည် ထည့်ပါ';
             return;
         }
         roomId = room;
         myName = name;
         socket.emit('joinRoom', { roomId, playerName: name });
-        connectionInfo.textContent = '⏳ Room ထဲဝင်နေသည်...';
+        connectionInfo.textContent = '⏳ ဝင်နေသည်...';
         joinBtn.disabled = true;
     });
 
     socket.on('roleAssigned', ({ role, name }) => {
         myRole = role;
         myName = name;
-        connectionInfo.textContent = `🎯 သင့်အခန်းကဏ္ဍ: ${role} (${name})`;
+        connectionInfo.textContent = `✅ ${role} (${name})`;
         roomUI.style.display = 'none';
-        gameUI.style.display = 'block';
+        gameUI.style.display = 'flex';
+        gameUI.classList.add('active');
         gameInfo.textContent = `သင်သည် ${role} ဖြစ်သည်။ ပြိုင်ဘက်ကို စောင့်ပါ။`;
     });
 
@@ -383,7 +422,7 @@
         gameActive = true;
         winner = null;
         renderBoard();
-        gameInfo.textContent = 'ဂိမ်းစတင်ပါပြီ!';
+        gameInfo.textContent = '🎮 ဂိမ်းစတင်ပါပြီ!';
     });
 
     socket.on('moveMade', (data) => {
@@ -405,7 +444,7 @@
         } else {
             const winnerName = data.winnerName || winner;
             const loserName = data.loserName || 'ပြိုင်ဘက်';
-            gameInfo.textContent = `🏆 ${winnerName} အနိုင်ရပါသည်! ${loserName} ရှုံးပါသည်။`;
+            gameInfo.textContent = `🏆 ${winnerName} နိုင်! ${loserName} ရှုံး`;
         }
         updateScoreboard();
     });
@@ -417,14 +456,14 @@
         winner = null;
         scores = data.scores || {};
         renderBoard();
-        gameInfo.textContent = 'ဂိမ်းပြန်စပါပြီ။';
+        gameInfo.textContent = '🔄 ဂိမ်းပြန်စပါပြီ။';
     });
 
     socket.on('playerLeft', (data) => {
         players = data.players || [];
         scores = data.scores || {};
         const playerNames = players.map(p => `${p.name} (${p.role})`).join(' နှင့် ');
-        gameInfo.textContent = `ကစားသူ: ${playerNames} (တစ်ယောက်ထွက်သွားသည်)`;
+        gameInfo.textContent = `ကစားသူ: ${playerNames} (တစ်ယောက်ထွက်သွား)`;
         if (players.length < 2) {
             gameActive = false;
             gameInfo.textContent = '⏳ ပြိုင်ဘက်ကို စောင့်ဆိုင်နေသည်...';
@@ -435,7 +474,7 @@
     socket.on('error', (msg) => {
         connectionInfo.textContent = `⚠️ ${msg}`;
         setTimeout(() => {
-            connectionInfo.textContent = '🔗 အမည်နဲ့ Room ID ထည့်ပြီး ဝင်ပါ';
+            connectionInfo.textContent = '🔗 အမည်နဲ့ Room ID ထည့်ပါ';
             joinBtn.disabled = false;
         }, 3000);
     });
@@ -447,4 +486,4 @@
     renderBoard();
 </script>
 </body>
-            </html>
+    </html>
