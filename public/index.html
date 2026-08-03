@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>အွန်လိုင်း Tic-Tac-Toe</title>
+    <title>Public SHA Game</title>
     <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
     <style>
         * { box-sizing: border-box; user-select: none; }
@@ -163,15 +163,15 @@
 </head>
 <body>
 <div class="game-container" id="app">
-    <h1>🎮 အွန်လိုင်း Tic-Tac-Toe</h1>
+    <h1>🎮SHA Game</h1>
     
     <!-- Room ဝင်ရန် UI -->
     <div id="roomUI">
         <div class="name-input">
-            <input type="text" id="playerNameInput" placeholder="သင့်အမည်" value="Player1">
+            <input type="text" id="playerNameInput" placeholder="သင့်အမည်" value="သင်၏အမည်သတ်မှတ်ပါ">
         </div>
         <div class="room-input">
-            <input type="text" id="roomIdInput" placeholder="Room ID" value="room123">
+            <input type="text" id="roomIdInput" placeholder="Room ID" value="Room Id သတ်မှတ်">
             <button id="joinBtn">ဝင်မယ်</button>
         </div>
         <div class="flex-center">
@@ -328,7 +328,7 @@
 
     // ---------- Socket Events ----------
     socket.on('connect', () => {
-        connectionInfo.textContent = '✅ ဆာဗာနှင့် ချိတ်ဆက်ပြီး';
+        connectionInfo.textContent = '✅ ဆာဗာအလုပ်လုပ်သည်';
         joinBtn.disabled = false;
     });
 
