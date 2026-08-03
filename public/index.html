@@ -22,7 +22,7 @@
             border-radius: 48px 48px 32px 32px;
             box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 2px 0 #4d7ca8;
             padding: 24px 20px 32px;
-            max-width: 460px;
+            max-width: 520px;
             width: 100%;
         }
         h1 {
@@ -45,6 +45,8 @@
             color: #cde1f5;
             font-weight: 500;
             box-shadow: inset 0 4px 6px rgba(0,0,0,0.4);
+            flex-wrap: wrap;
+            gap: 8px;
         }
         .badge {
             background: #2c577a;
@@ -119,32 +121,44 @@
         .room-input {
             display: flex;
             gap: 10px;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             flex-wrap: wrap;
             justify-content: center;
         }
-        .room-input input {
+        .room-input input, .name-input input {
             padding: 12px 18px;
             border-radius: 40px;
             border: none;
             background: #0b1f30;
             color: white;
             font-size: 1rem;
-            flex: 2;
-            min-width: 150px;
+            flex: 1;
+            min-width: 140px;
             outline: 2px solid #31668f;
         }
-        .room-input button {
-            flex: 1;
+        .room-input button, .name-input button {
+            flex: 0 1 auto;
             min-width: 80px;
             padding: 12px 20px;
         }
-        .waiting-msg {
-            color: #ffd966;
-            font-weight: bold;
-            text-align: center;
-            margin: 10px 0;
+        .waiting-msg { color: #ffd966; font-weight: bold; text-align: center; margin: 10px 0; }
+        .scoreboard {
+            background: #0b1f30;
+            border-radius: 20px;
+            padding: 12px 16px;
+            margin: 12px 0;
+            display: flex;
+            justify-content: space-around;
+            color: #cde1f5;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+            gap: 10px;
         }
+        .score-item { text-align: center; }
+        .score-name { font-weight: bold; color: #b3d9ff; }
+        .score-stats { font-size: 0.85rem; color: #8bb9e0; }
+        .leader { color: #ffd966; font-weight: bold; }
+        .name-input { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
     </style>
 </head>
 <body>
@@ -153,12 +167,15 @@
     
     <!-- Room ဝင်ရန် UI -->
     <div id="roomUI">
+        <div class="name-input">
+            <input type="text" id="playerNameInput" placeholder="သင့်အမည်" value="Player1">
+        </div>
         <div class="room-input">
-            <input type="text" id="roomIdInput" placeholder="Room ID ထည့်ပါ" value="room123">
+            <input type="text" id="roomIdInput" placeholder="Room ID" value="room123">
             <button id="joinBtn">ဝင်မယ်</button>
         </div>
         <div class="flex-center">
-            <div class="info-text" id="connectionInfo">🔗 Room ID ထည့်ပြီး ဝင်ပါ</div>
+            <div class="info-text" id="connectionInfo">🔗 အမည်နဲ့ Room ID ထည့်ပြီး ဝင်ပါ</div>
         </div>
     </div>
 
@@ -168,6 +185,13 @@
             <span id="gameStatusDisplay">⏳ စောင့်ဆိုင်နေသည်</span>
             <span class="badge" id="turnBadge">🎮</span>
         </div>
+        
+        <!-- ရမှတ်ပြဇယား -->
+        <div class="scoreboard" id="scoreboard">
+            <div class="score-item" id="playerXScore">X: 0W 0L 0D</div>
+            <div class="score-item" id="playerOScore">O: 0W 0L 0D</div>
+        </div>
+        
         <div class="board" id="board"></div>
         <div class="controls">
             <button class="reset-btn" id="resetGameBtn">⟳ ပြန်စရန်</button>
@@ -179,23 +203,25 @@
 </div>
 
 <script>
-    // Socket.io ချိတ်ဆက်မယ် (ဆာဗာလိပ်စာကို ပြောင်းရန်)
-    // Render ပေါ်တင်ရင် ဒီနေရာမှာ သင့် Render URL ထည့်ပါ
-    const socket = io('https://my-game-jzam.onrender.com'); // ဒေသတွင်းစမ်းသပ်ရန်
+    const socket = io('https://my-game-jzam.onrender.com'); // သင့် Render URL ထည့်ပါ
 
     // Game State
     let board = Array(9).fill(null);
     let currentPlayer = 'X';
     let gameActive = false;
     let winner = null;
-    let myRole = null; // 'X' သို့ 'O'
+    let myRole = null;
+    let myName = '';
     let roomId = null;
     let isMyTurn = false;
+    let players = [];
+    let scores = {};
 
     // DOM Elements
     const roomUI = document.getElementById('roomUI');
     const gameUI = document.getElementById('gameUI');
     const roomIdInput = document.getElementById('roomIdInput');
+    const playerNameInput = document.getElementById('playerNameInput');
     const joinBtn = document.getElementById('joinBtn');
     const boardEl = document.getElementById('board');
     const gameStatusDisplay = document.getElementById('gameStatusDisplay');
@@ -203,6 +229,9 @@
     const resetBtn = document.getElementById('resetGameBtn');
     const gameInfo = document.getElementById('gameInfo');
     const connectionInfo = document.getElementById('connectionInfo');
+    const scoreboardEl = document.getElementById('scoreboard');
+    const playerXScore = document.getElementById('playerXScore');
+    const playerOScore = document.getElementById('playerOScore');
 
     // ---------- Board Render ----------
     function renderBoard() {
@@ -226,6 +255,7 @@
             }
         }
         updateUI();
+        updateScoreboard();
     }
 
     function getWinningCombo() {
@@ -249,17 +279,39 @@
                 gameStatusDisplay.textContent = '🤝 သရေ';
                 turnBadge.textContent = '⚖️';
             } else if (winner) {
-                gameStatusDisplay.textContent = `🏆 ${winner} အနိုင်ရသည်!`;
+                const winnerName = players.find(p => p.role === winner)?.name || winner;
+                gameStatusDisplay.textContent = `🏆 ${winnerName} အနိုင်ရသည်!`;
                 turnBadge.textContent = `👑 ${winner}`;
             } else {
                 gameStatusDisplay.textContent = '⏸️ ရပ်နားထား';
+                turnBadge.textContent = '🎮';
             }
             return;
         }
         const turnText = currentPlayer === myRole ? 'သင့်အလှည့်' : 'ပြိုင်ဘက်အလှည့်';
-        gameStatusDisplay.textContent = `🎯 ${turnText}`;
+        const currentPlayerName = players.find(p => p.role === currentPlayer)?.name || currentPlayer;
+        gameStatusDisplay.textContent = `🎯 ${currentPlayerName} ၏အလှည့်`;
         turnBadge.textContent = `🎮 ${currentPlayer}`;
         isMyTurn = (currentPlayer === myRole && gameActive);
+    }
+
+    function updateScoreboard() {
+        const xPlayer = players.find(p => p.role === 'X');
+        const oPlayer = players.find(p => p.role === 'O');
+        
+        if (xPlayer && scores[xPlayer.name]) {
+            const s = scores[xPlayer.name];
+            playerXScore.textContent = `${xPlayer.name} (X): ${s.wins}W ${s.losses}L ${s.draws}D`;
+        } else {
+            playerXScore.textContent = 'X: စောင့်ဆိုင်နေသည်';
+        }
+        
+        if (oPlayer && scores[oPlayer.name]) {
+            const s = scores[oPlayer.name];
+            playerOScore.textContent = `${oPlayer.name} (O): ${s.wins}W ${s.losses}L ${s.draws}D`;
+        } else {
+            playerOScore.textContent = 'O: စောင့်ဆိုင်နေသည်';
+        }
     }
 
     // ---------- Game Actions ----------
@@ -285,34 +337,49 @@
         joinBtn.disabled = true;
     });
 
-    // Room ဝင်ရန်
     joinBtn.addEventListener('click', () => {
-        const id = roomIdInput.value.trim();
-        if (!id) return;
-        roomId = id;
-        socket.emit('joinRoom', { roomId: id });
+        const room = roomIdInput.value.trim();
+        const name = playerNameInput.value.trim();
+        if (!room || !name) {
+            connectionInfo.textContent = '⚠️ Room ID နဲ့ အမည် နှစ်ခုလုံးထည့်ပါ';
+            return;
+        }
+        roomId = room;
+        myName = name;
+        socket.emit('joinRoom', { roomId, playerName: name });
         connectionInfo.textContent = '⏳ Room ထဲဝင်နေသည်...';
         joinBtn.disabled = true;
     });
 
-    socket.on('roleAssigned', (role) => {
+    socket.on('roleAssigned', ({ role, name }) => {
         myRole = role;
-        connectionInfo.textContent = `🎯 သင့်အခန်းကဏ္ဍ: ${role}`;
+        myName = name;
+        connectionInfo.textContent = `🎯 သင့်အခန်းကဏ္ဍ: ${role} (${name})`;
         roomUI.style.display = 'none';
         gameUI.style.display = 'block';
-        gameInfo.textContent = role === 'X' ? 'သင်သည် X ဖြစ်သည်။ ပြိုင်ဘက်ကို စောင့်ပါ။' : 'သင်သည် O ဖြစ်သည်။ ပြိုင်ဘက်ကို စောင့်ပါ။';
+        gameInfo.textContent = `သင်သည် ${role} ဖြစ်သည်။ ပြိုင်ဘက်ကို စောင့်ပါ။`;
     });
 
     socket.on('roomStatus', (data) => {
-        gameInfo.textContent = `ကစားသူ: ${data.players.join(' နှင့် ')}`;
-        if (data.players.length === 2) {
+        players = data.players;
+        scores = data.scores || {};
+        board = data.board;
+        currentPlayer = data.currentPlayer;
+        gameActive = data.gameActive;
+        winner = data.winner;
+        
+        const playerNames = players.map(p => `${p.name} (${p.role})`).join(' နှင့် ');
+        gameInfo.textContent = `ကစားသူ: ${playerNames}`;
+        if (data.playerCount === 2 && gameActive) {
             gameInfo.textContent = '🎮 ဂိမ်းစတင်ပါပြီ!';
         }
+        renderBoard();
     });
 
     socket.on('gameStart', (data) => {
         board = data.board;
         currentPlayer = data.currentPlayer;
+        players = data.players;
         gameActive = true;
         winner = null;
         renderBoard();
@@ -330,8 +397,17 @@
         board = data.board;
         winner = data.winner;
         gameActive = false;
+        scores = data.scores || {};
         renderBoard();
-        gameInfo.textContent = winner === 'draw' ? 'သရေကျပါသည်။' : `${winner} အနိုင်ရပါသည်။`;
+        
+        if (winner === 'draw') {
+            gameInfo.textContent = '🤝 သရေကျပါသည်။';
+        } else {
+            const winnerName = data.winnerName || winner;
+            const loserName = data.loserName || 'ပြိုင်ဘက်';
+            gameInfo.textContent = `🏆 ${winnerName} အနိုင်ရပါသည်! ${loserName} ရှုံးပါသည်။`;
+        }
+        updateScoreboard();
     });
 
     socket.on('gameReset', (data) => {
@@ -339,36 +415,36 @@
         currentPlayer = data.currentPlayer;
         gameActive = true;
         winner = null;
+        scores = data.scores || {};
         renderBoard();
         gameInfo.textContent = 'ဂိမ်းပြန်စပါပြီ။';
     });
 
-    socket.on('playerLeft', (players) => {
-        gameInfo.textContent = `ကစားသူ: ${players.join(' နှင့် ')} (တစ်ယောက်ထွက်သွားသည်)`;
+    socket.on('playerLeft', (data) => {
+        players = data.players || [];
+        scores = data.scores || {};
+        const playerNames = players.map(p => `${p.name} (${p.role})`).join(' နှင့် ');
+        gameInfo.textContent = `ကစားသူ: ${playerNames} (တစ်ယောက်ထွက်သွားသည်)`;
         if (players.length < 2) {
             gameActive = false;
             gameInfo.textContent = '⏳ ပြိုင်ဘက်ကို စောင့်ဆိုင်နေသည်...';
         }
+        renderBoard();
     });
 
     socket.on('error', (msg) => {
         connectionInfo.textContent = `⚠️ ${msg}`;
         setTimeout(() => {
-            connectionInfo.textContent = '🔗 Room ID ထည့်ပြီး ဝင်ပါ';
+            connectionInfo.textContent = '🔗 အမည်နဲ့ Room ID ထည့်ပြီး ဝင်ပါ';
             joinBtn.disabled = false;
         }, 3000);
     });
 
-    // Reset Button
     resetBtn.addEventListener('click', resetGame);
+    roomIdInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') joinBtn.click(); });
+    playerNameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') joinBtn.click(); });
 
-    // Enter key for room join
-    roomIdInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') joinBtn.click();
-    });
-
-    // Initial render
     renderBoard();
 </script>
 </body>
-</html>
+            </html>
